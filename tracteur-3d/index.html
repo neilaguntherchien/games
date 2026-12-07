@@ -112,6 +112,7 @@ button.big.wood:hover,button.big.wood:focus-visible{transform:translateY(-4px) r
 <tr><td>À pied : outils à main (mod)</td><td>T pour changer d'outil, F pour la tronçonneuse</td><td>Y / triangle</td></tr>
 <tr><td>Acheter le champ où tu es</td><td>L (ou menu B → Champs)</td><td>—</td></tr>
 <tr><td>Construire des bâtiments</td><td>B, puis X pour tourner, Entrée pour construire, Échap pour annuler</td><td>—</td></tr>
+<tr><td>Couper / remettre le son</td><td>M</td><td>—</td></tr>
 <tr><td>Klaxon</td><td>H</td><td>A / croix</td></tr>
 <tr><td>Dépanneuse</td><td>R</td><td>Select</td></tr>
 <tr><td>Pause</td><td>Échap</td><td>Start</td></tr>
@@ -386,16 +387,16 @@ function setFoot(){if(TR)S.remove(TR.g);V=FOOT;cur=-1;TR=buildFoot();TL.g.visibl
 const parked=[];
 function exitVeh(){if(V.foot)return;if(hyp(T.vx,T.vz)>1.5){toast('Arrête-toi d\'abord','Ralentis pour descendre de la machine');return}
 const p={v:V,m:TR,x:T.x,z:T.z,a:T.a,load,loads:loads.slice(),gas,tool,tr:{...T.tr},trail:TL.g.visible,c:{x:T.x,z:T.z,r:1.7*V.s}};parked.push(p);circles.push(p.c);
-const off=(V.combine?2.2:1.4*V.s)+.9,c=Math.cos(T.a),s=Math.sin(T.a);TR=null;setFoot();TL.g.visible=p.trail;load=0;loads=[0,0,0,0,0];T.x+=s*off;T.z-=c*off;T.vx=T.vz=0;toast('Tu es descendu','E près de ta machine pour remonter')}
+const off=(V.combine?2.2:1.4*V.s)+.9,c=Math.cos(T.a),s=Math.sin(T.a);TR=null;setFoot();TL.g.visible=p.trail;load=0;loads=[0,0,0,0,0];T.x+=s*off;T.z-=c*off;T.vx=T.vz=0;SFX.door();toast('Tu es descendu','E près de ta machine pour remonter')}
 function enterVeh(){let best=null,bd=1e9;for(const p of parked){const d=hyp(p.x-T.x,p.z-T.z)-p.c.r;if(d<bd){bd=d;best=p}}if(!best||bd>2.5){toast('Aucune machine à côté','Approche-toi d\'une machine garée, ou achète-en une (touche P)');return}
 parked.splice(parked.indexOf(best),1);const k=circles.indexOf(best.c);if(k>=0)circles.splice(k,1);if(TR)S.remove(TR.g);TR=best.m;V=best.v;cur=VEH.indexOf(V);
-Object.assign(T,{x:best.x,z:best.z,a:best.a,vx:0,vz:0,tr:best.tr});load=best.load;loads=best.loads;gas=best.gas;tool=best.tool;TL.g.visible=!V.combine&&!V.pickup&&!V.sprayer;camDist=V.combine?16:12*V.s;toast('Au volant',V.n)}
+Object.assign(T,{x:best.x,z:best.z,a:best.a,vx:0,vz:0,tr:best.tr});load=best.load;loads=best.loads;gas=best.gas;tool=best.tool;TL.g.visible=!V.combine&&!V.pickup&&!V.sprayer;camDist=V.combine?16:12*V.s;SFX.door();SFX.start();toast('Au volant',V.n)}
 function newFarmer(){for(const p of parked.splice(0)){S.remove(p.m.g);const k=circles.indexOf(p.c);if(k>=0)circles.splice(k,1)}try{localStorage.removeItem('t3d-cut')}catch(e){}money=30000;owned=[];fields.forEach(f=>f.own=0);updSigns();load=0;loads.fill(0);seeds=0;fert=0;for(const im of imps.slice())delImp(im);tool=-1;while(PB.length)delB(PB.length-1);setFoot();resetT();save();startSolo();toast('Nouveau fermier · '+MAP.name,'Tu as 30 000 €. Achète une machine (touche P) et un champ (touche L).')}
 function rShop(){const el=$('vlist');el.innerHTML='';const hd=t=>{const h=document.createElement('h3');h.textContent=t;h.style.margin='4px 0';el.append(h)};hd('Outils à atteler (touche K)');
 TOOLS.forEach((n,t)=>{const d=document.createElement('div'),im=document.createElement('img'),sp=document.createElement('span'),b=document.createElement('button');d.className='veh';im.className='th';im.alt=n;im.src=SHOTS['i'+t]||(SHOTS['i'+t]=shot(null,impModel(t)));
 sp.innerHTML=`<b>${n}</b><br>${IMPD[t]}`;b.className='sm';b.textContent=`Acheter ${IMPP[t].toLocaleString('fr-FR')} €`;b.disabled=money<IMPP[t];b.onclick=()=>buyImp(t);d.append(im,sp,b);el.append(d)});hd('Machines');VEH.forEach((v,i)=>{const d=document.createElement('div'),own=owned.includes(v.n);d.className='veh';d.innerHTML=`<img class="th" src="${thumbs[i]}" alt="${esc(v.n)}"><span><b>${i+1}. ${esc(v.n)}</b>${v.mod?' <i>(mod)</i>':''}<br>${esc(v.d)} ·${Math.round(v.spd*3.6)} km/h · ${v.combine?'trémie':'remorque'} ${v.cap/1000} t · ${v.tank} L</span>`;
 const b=document.createElement('button');b.className='sm';b.textContent=i===cur?'Au volant':own?'Prendre':`Acheter ${v.p.toLocaleString('fr-FR')} €`;b.disabled=i===cur||!own&&money<v.p;b.onclick=()=>buy(i);d.append(b);el.append(d)})}
-function buy(i){const v=VEH[i];if(i===cur)return;if(!owned.includes(v.n)){if(money<v.p)return;money-=v.p;owned.push(v.n);toast('Véhicule acheté',v.n)}setVeh(i);save();rShop()}
+function buy(i){const v=VEH[i];if(i===cur)return;if(!owned.includes(v.n)){if(money<v.p)return;money-=v.p;owned.push(v.n);SFX.buy();toast('Véhicule acheté',v.n)}setVeh(i);save();rShop()}
 let thumbs=null,TH=null;const SHOTS={};
 function shot(v,g0){if(!TH){const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});r.setSize(240,150);const sc=new THREE.Scene(),dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(6,10,8);sc.add(new THREE.HemisphereLight(0xffffff,0x667744,.85),dl);TH={r,sc,c:new THREE.PerspectiveCamera(32,240/150,.1,300)}}
 let g=g0;if(!g){const m=v.pickup?buildPickup(v):v.combine?buildCombine(v):buildTractor(v);S.remove(m.g);m.tools.forEach((t,i)=>t.visible=i===(v.sprayer?3:0));g=m.g}TH.sc.add(g);
@@ -405,14 +406,29 @@ function makeThumbs(){thumbs=VEH.map(shotOf)}
 function shopOpen(o){$('shop').hidden=!o;if(o){if(!thumbs)makeThumbs();rShop()}}
 // ---------- Son ----------
 let AC,master,E;
-function audio(){if(AC){AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)}catch(e){return}master=AC.createGain();master.gain.value=.45;master.connect(AC.destination);
+function audio(){if(AC){AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)}catch(e){return}master=AC.createGain();master.gain.value=muted?0:.45;master.connect(AC.destination);
 const o1=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),am=AC.createGain(),ge=AC.createGain(),lfo=AC.createOscillator(),lg=AC.createGain();o1.type='sawtooth';o2.type='square';f.type='lowpass';f.Q.value=3;ge.gain.value=.07;lfo.type='square';lg.gain.value=.35;
-lfo.connect(lg);lg.connect(am.gain);o1.connect(f);o2.connect(f);f.connect(am);am.connect(ge);ge.connect(master);[o1,o2,lfo].forEach(o=>o.start());E={o1,o2,f,lfo}}
+lfo.connect(lg);lg.connect(am.gain);o1.connect(f);o2.connect(f);f.connect(am);am.connect(ge);ge.connect(master);[o1,o2,lfo].forEach(o=>o.start());
+const nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),dd=nb.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;
+const loop=(type,fr,q,v)=>{const s=AC.createBufferSource(),fi=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nb;s.loop=true;fi.type=type;fi.frequency.value=fr;fi.Q.value=q;g.gain.value=v;s.connect(fi);fi.connect(g);g.connect(master);s.start();return[fi,g]};
+const[wf,wg]=loop('bandpass',1200,.8,0);loop('lowpass',350,.7,.02);E={o1,o2,f,lfo,nb,wf,wg,ge}}
 function tone(ty,f0,f1,du,v,dl=0){if(!AC)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+du);g.gain.setValueAtTime(1e-4,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(1e-4,t+du);o.connect(g);g.connect(master);o.start(t);o.stop(t+du+.05)}
 const honk=()=>{audio();tone('square',392,388,.45,.12);tone('square',494,490,.45,.1)};
+// Sons d'ambiance et d'actions
+let muted=0,workN=0,lastHr=-1,stepT=0;try{muted=localStorage.getItem('t3d-mute')==='1'}catch(e){}
+function noise(du,v,ty,fr,dl=0){if(!AC||!E||!E.nb)return;const t=AC.currentTime+dl,s=AC.createBufferSource(),fi=AC.createBiquadFilter(),g=AC.createGain();s.buffer=E.nb;fi.type=ty;fi.frequency.value=fr;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(1e-4,t+du);s.connect(fi);fi.connect(g);g.connect(master);s.start(t);s.stop(t+du+.05)}
+const SFX={click:()=>tone('triangle',900,700,.05,.05),buy:()=>[523,659,784,1047].forEach((f,i)=>tone('triangle',f,f,.18,.12,i*.08)),clunk:()=>{noise(.15,.4,'lowpass',400);tone('square',120,60,.12,.15)},
+step:()=>noise(.07,.1,'lowpass',700),chirp:()=>{const f=2500+Math.random()*1500,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)tone('sine',f,f*1.3,.08,.035,i*.11)},cricket:()=>{for(let i=0;i<3;i++)tone('square',4200,4300,.03,.012,i*.06)},
+moo:()=>tone('sawtooth',150,100,1,.1),bell:n=>{for(let i=0;i<n;i++){tone('sine',392,390,2.2,.1,i*1.4);tone('sine',784,780,1.4,.04,i*1.4)}},saw:()=>{tone('sawtooth',180,220,.25,.07);tone('sawtooth',220,160,.9,.09,.25);noise(1.1,.12,'bandpass',1800)},
+start:()=>{tone('sawtooth',40,70,.6,.1);noise(.5,.12,'lowpass',300)},door:()=>noise(.12,.25,'bandpass',900)};
+function ambTick(dt){if(!AC||muted||!started||paused)return;const cm=clockMin(),h=(cm/60)%24,day=h>6&&h<20.5;if(day&&Math.random()<dt*.35)SFX.chirp();if(!day&&Math.random()<dt*.8)SFX.cricket();
+for(const c of cows)if(hyp(c.x-T.x,c.z-T.z)<40&&Math.random()<dt*.008)SFX.moo();const hr=Math.floor(cm/60);if(hr!==lastHr){if(lastHr>=0&&hyp(T.x-290,T.z+46)<260)SFX.bell(Math.min(6,hr%12||12));lastHr=hr}
+if(V.foot){const sp=hyp(T.vx,T.vz);if(sp>.5&&(stepT-=dt*sp/1.5)<0){stepT=.45;SFX.step()}}}
+function toggleMute(){muted=!muted;try{localStorage.setItem('t3d-mute',muted?'1':'0')}catch(e){}if(master)master.gain.value=muted?0:.45;toast(muted?'Son coupé':'Son activé','Touche M pour changer')}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button')){audio();SFX.click()}});
 // ---------- Entrées ----------
 const K={},map={ArrowUp:'up',KeyW:'up',ArrowDown:'dn',KeyS:'dn',ArrowLeft:'lt',KeyA:'lt',ArrowRight:'rt',KeyD:'rt',Space:'br'};
-addEventListener('keydown',e=>{if(map[e.code]){K[map[e.code]]=1;e.preventDefault()}if(e.repeat)return;if(e.code==='KeyH')honk();if(e.code==='KeyR')tow();if(e.code==='KeyT')nextTool();if(e.code==='KeyG')nextCrop();if(e.code==='KeyJ'&&started)toggleSplit();if(e.code==='KeyC')nextCam();if(e.code==='KeyP')shopOpen($('shop').hidden);if(!$('shop').hidden&&/^Digit[0-9]$/.test(e.code))buy((+e.code[5]+9)%10);if((e.key==='w'||e.key==='W')&&e.code!=='KeyW'||e.code==='F1'){e.preventDefault();$('help').hidden=!$('help').hidden}if(e.code==='Escape'){if(ghost)cancelPlace();else if(!$('build').hidden)buildOpen(0);else if(!$('shop').hidden)shopOpen(0);else if(started)pause(!paused)}if(e.code==='KeyB'&&started&&!paused){cancelPlace();buildOpen($('build').hidden)}if(e.code==='KeyX'&&ghost)ghost.r=(ghost.r+1)%4;if(e.code==='KeyL'&&started&&!paused)buyField();if(e.code==='KeyK'&&started&&!paused)hitch();if(e.code==='KeyE'&&started&&!paused)V.foot?enterVeh():exitVeh();if(e.code==='KeyF'&&started&&!paused&&V.foot){if(hand===1)chainsaw();else toast('Tronçonneuse','Prends la tronçonneuse avec T (mod Pack Outils à main)')}if(e.code==='Enter'&&ghost){placeIt();return}if(e.code==='Enter'&&!$('intro').hidden&&!$('vHome').hidden)startSolo()});
+addEventListener('keydown',e=>{if(map[e.code]){K[map[e.code]]=1;e.preventDefault()}if(e.repeat)return;if(e.code==='KeyH')honk();if(e.code==='KeyR')tow();if(e.code==='KeyT')nextTool();if(e.code==='KeyG')nextCrop();if(e.code==='KeyJ'&&started)toggleSplit();if(e.code==='KeyC')nextCam();if(e.code==='KeyP')shopOpen($('shop').hidden);if(!$('shop').hidden&&/^Digit[0-9]$/.test(e.code))buy((+e.code[5]+9)%10);if((e.key==='w'||e.key==='W')&&e.code!=='KeyW'||e.code==='F1'){e.preventDefault();$('help').hidden=!$('help').hidden}if(e.code==='Escape'){if(ghost)cancelPlace();else if(!$('build').hidden)buildOpen(0);else if(!$('shop').hidden)shopOpen(0);else if(started)pause(!paused)}if(e.code==='KeyB'&&started&&!paused){cancelPlace();buildOpen($('build').hidden)}if(e.code==='KeyX'&&ghost)ghost.r=(ghost.r+1)%4;if(e.code==='KeyL'&&started&&!paused)buyField();if(e.code==='KeyK'&&started&&!paused)hitch();if(e.key==='m'||e.key==='M')toggleMute();if(e.code==='KeyE'&&started&&!paused)V.foot?enterVeh():exitVeh();if(e.code==='KeyF'&&started&&!paused&&V.foot){if(hand===1)chainsaw();else toast('Tronçonneuse','Prends la tronçonneuse avec T (mod Pack Outils à main)')}if(e.code==='Enter'&&ghost){placeIt();return}if(e.code==='Enter'&&!$('intro').hidden&&!$('vHome').hidden)startSolo()});
 addEventListener('keyup',e=>{if(map[e.code])K[map[e.code]]=0});addEventListener('blur',()=>{for(const k in K)K[k]=0});
 const cvs=R.domElement;cvs.addEventListener('pointerdown',e=>{drag=1;cvs.setPointerCapture(e.pointerId)});cvs.addEventListener('pointerup',()=>drag=0);
 cvs.addEventListener('pointermove',e=>{if(!drag)return;camYaw-=e.movementX*.006;camPitch=cl(camPitch+e.movementY*.004,.03,1.3)});cvs.addEventListener('wheel',e=>{camDist=cl(camDist*(1+e.deltaY*.001),5,35)},{passive:true});
@@ -442,7 +458,7 @@ else if(load<V.cap){ns=0;const q=cr.y*(f.fe[k]?1.5:1);loads[ci]+=q;load+=q;f.fe[
 else if(tool===1&&st!==1&&st!==6){ns=1;f.fe[k]=0}
 else if(tool===2&&st===1){const sc=CROPS[selCrop];if(seeds>=sc.seed){ns=2;seeds-=sc.seed;f.cr[k]=selCrop}else if(!T.ns){T.ns=1;toast('Semoir vide','Achète des semences à la coopérative')}}
 else if(tool===3&&st>=2&&st<=5&&!f.fe[k]){if(fert>=.3){f.fe[k]=1;fert-=.3;setCell(f,k);cellQ.push(fields.indexOf(f),k,st,ci,1)}else if(!T.nf){T.nf=1;toast('Cuve d\'engrais vide','Achète de l\'engrais à la coopérative')}}
-if(ns>=0){f.st[k]=ns;setCell(f,k);cellQ.push(fields.indexOf(f),k,ns,f.cr[k],f.fe[k])}}}}
+if(ns>=0){workN++;f.st[k]=ns;setCell(f,k);cellQ.push(fields.indexOf(f),k,ns,f.cr[k],f.fe[k])}}}}
 // Zones
 const sp=Math.abs(vf),zc=inZ(ZC,T.x,T.z)||inZ(ZC,tr.x,tr.z),zs=inZ(ZS,T.x,T.z);let hint='';
 if(zc){hint=`Coopérative (€/t) : ${CROPS.map((c,i)=>c.n+' '+price(i)).join(' · ')}. Semences 0,50 €/kg, engrais 1 €/L. Arrête-toi pour vendre et charger.`;if(sp<1.5){if(load>0){let q=Math.min(load,900*dt);for(let c=0;c<CROPS.length&&q>0;c++){const t=Math.min(loads[c],q);loads[c]-=t;load-=t;q-=t;const gn=t/1000*price(c);money+=gn;sellAcc+=gn}if(load<1){load=0;loads.fill(0)}T.full=0}
@@ -470,7 +486,7 @@ for(const fl of fields)if(fl.dirty){fl.mesh.instanceMatrix.needsUpdate=true;fl.m
 if(!hud)return;const vim=$('vimg');if(vim.dataset.n!==V.n){vim.dataset.n=V.n;vim.src=V.foot?footShot():shotOf(V)}const cm=clockMin(),hh=Math.floor(cm/60)%24,mi=Math.floor(cm)%60;$('clk').textContent=`Jour ${Math.floor(cm/1440)+1} · ${String(hh).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;
 $('spd').textContent=Math.round(Math.abs(vf)*3.6);$('money').textContent=Math.round(money).toLocaleString('fr-FR')+' €';$('tool').textContent=V.foot?HN[hand]:tool>=0?TOOLS[tool]:'Aucun (K pour atteler)';$('seedT').textContent=Math.round(seeds)+' kg';$('crop').textContent=CROPS[selCrop].n;$('fertT').textContent=Math.round(fert)+' L';
 $('gas').style.width=gas/V.tank*100+'%';$('gasT').textContent=Math.round(gas)+' L';$('load').style.width=f*100+'%';$('loadT').textContent=Math.round(load).toLocaleString('fr-FR')+' / '+V.cap.toLocaleString('fr-FR')+' kg';$('price').textContent=CROPS[selCrop].n+' '+price(selCrop)+' €/t';
-if(AC&&E){const t=AC.currentTime,b=38+Math.abs(vf)*4.5;E.o1.frequency.setTargetAtTime(b,t,.08);E.o2.frequency.setTargetAtTime(b/2,t,.08);E.lfo.frequency.setTargetAtTime(7+Math.abs(vf)*1.2,t,.1);E.f.frequency.setTargetAtTime(260+Math.abs(vf)*50,t,.1)}}
+if(AC&&E){const t=AC.currentTime,b=38+Math.abs(vf)*4.5;E.o1.frequency.setTargetAtTime(b,t,.08);E.o2.frequency.setTargetAtTime(b/2,t,.08);E.lfo.frequency.setTargetAtTime(7+Math.abs(vf)*1.2,t,.1);E.f.frequency.setTargetAtTime(260+Math.abs(vf)*50,t,.1);E.ge.gain.setTargetAtTime(V.foot||!started?0:.07,t,.2);E.wg.gain.setTargetAtTime(Math.min(.12,workN*.02),t,.08);E.wf.frequency.setTargetAtTime([2200,500,1400,3000][tool]||1200,t,.1);workN=0}}
 // ---------- Multijoueur en ligne (salon partagé de la page) ----------
 let room=null,nick='',netT=0;try{nick=localStorage.getItem('t3d-nick')||''}catch(e){}$('nick').value=nick;
 const remotes=new Map(),cellQ=[];
@@ -574,7 +590,7 @@ function updGhost(){if(!ghost)return;const B=BT[ghost.t],a=Math.round(T.a/(Math.
 ghost.x=Math.round(T.x+Math.cos(T.a)*dist);ghost.z=Math.round(T.z+Math.sin(T.a)*dist);ghost.a=Math.round((((a%TAU)+TAU)%TAU)/(Math.PI/2))%4*(Math.PI/2);ghost.g.position.set(ghost.x,0,ghost.z);ghost.g.rotation.y=-ghost.a;
 ghost.ok=canPlace(ghost.t,ghost.x,ghost.z,ghost.a);ghost.pl.material.color.setHex(ghost.ok&&money>=B.p?0x33cc33:0xdd3333);$('hint').hidden=false;
 $('hint').textContent=`Placement : ${B.n} (${B.p.toLocaleString('fr-FR')} €). Roule pour choisir l'endroit · X : tourner · Entrée : construire · Échap : annuler.`+(ghost.ok?'':' Emplacement occupé.')+(money<B.p?' Pas assez d\'argent.':'')}
-function placeIt(){const B=BT[ghost.t];if(!ghost.ok||money<B.p){toast('Impossible de construire',!ghost.ok?'Emplacement occupé : route, champ, arbre ou bâtiment':'Pas assez d\'argent');return}money-=B.p;const o={t:ghost.t,x:ghost.x,z:ghost.z,a:ghost.a};cancelPlace();addB(o);save();toast('Bâtiment construit',B.n)}
+function placeIt(){const B=BT[ghost.t];if(!ghost.ok||money<B.p){toast('Impossible de construire',!ghost.ok?'Emplacement occupé : route, champ, arbre ou bâtiment':'Pas assez d\'argent');return}money-=B.p;SFX.buy();const o={t:ghost.t,x:ghost.x,z:ghost.z,a:ghost.a};cancelPlace();addB(o);save();toast('Bâtiment construit',B.n)}
 function rBuild(){const L=$('blist'),q=[];L.innerHTML='';const FM=$('fmine');FM.innerHTML='';
 fields.forEach((f,i)=>{const d=document.createElement('div'),sp=document.createElement('span'),b=document.createElement('button'),p=fPrice(f);d.className='mod';b.className='sm';
 sp.textContent=`${f.own?'✓ ':''}Champ ${i+1} · ${(f.w*f.d).toLocaleString('fr-FR')} m² · ${CROPS[f.cr[f.st.length>>1]].n} · à ${Math.round(hyp(f.x+f.w/2-T.x,f.z+f.d/2-T.z))} m`;
@@ -603,7 +619,7 @@ function setHand(h){hand=h;if(TR&&V&&V.foot){if(TR.hm)TR.g.remove(TR.hm);TR.hm=h
 function cutTree(i,sv){const t=trees[i];if(!t||t.cut)return;t.cut=1;dummy.position.set(t.x,0,t.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1e-4);dummy.updateMatrix();TM_.setMatrixAt(i,dummy.matrix);CM_.setMatrixAt(i,dummy.matrix);TM_.instanceMatrix.needsUpdate=CM_.instanceMatrix.needsUpdate=true;
 const k=circles.indexOf(t.c);if(k>=0)circles.splice(k,1);if(sv)try{localStorage.setItem('t3d-cut',JSON.stringify(trees.map((t,i)=>t.cut?i:-1).filter(i=>i>=0)))}catch(e){}}
 function chainsaw(){const c=Math.cos(T.a),s=Math.sin(T.a);let best=-1,bd=3.5;trees.forEach((t,i)=>{if(t.cut)return;const d=hyp(t.x-(T.x+c*1.5),t.z-(T.z+s*1.5));if(d<bd){bd=d;best=i}});
-if(best<0){toast('Aucun arbre devant toi','Approche-toi d\'un arbre et appuie sur F');return}audio();tone('sawtooth',190,150,.7,.1);cutTree(best,1);money+=60;toast('Arbre abattu','+60 € de bois de chauffage')}
+if(best<0){toast('Aucun arbre devant toi','Approche-toi d\'un arbre et appuie sur F');return}audio();SFX.saw();cutTree(best,1);money+=60;toast('Arbre abattu','+60 € de bois de chauffage')}
 // ---------- Outils à atteler / dételer (touche K) ----------
 const IMPP=[4500,6000,9000,7500],IMPD=['Récolte blé, orge et colza','Travaille le sol après la récolte','Sème la culture choisie (touche G)','Épand l\'engrais : +50 % de récolte'],imps=[];
 function impModel(t,L=6){const g=new THREE.Group();
@@ -617,10 +633,10 @@ function delImp(im){S.remove(im.g);imps.splice(imps.indexOf(im),1);const k=circl
 const canHitch=()=>V&&!V.foot&&!V.combine&&!V.pickup&&!V.sprayer;
 function dropImp(){if(!canHitch()||tool<0)return;const c=Math.cos(T.a),s=Math.sin(T.a);addImp(tool,T.x+c*V.tf,T.z+s*V.tf,T.a);tool=-1}
 function hitch(){if(V.foot){toast('À pied','Monte dans un tracteur (E) pour atteler un outil');return}if(!canHitch()){toast(V.n,'Cette machine n\'a pas d\'attelage');return}
-if(tool>=0){const n=TOOLS[tool];dropImp();toast('Outil dételé',n+' posé par terre. Approche l\'avant du tracteur d\'un autre outil et appuie sur K.');save();return}
+if(tool>=0){const n=TOOLS[tool];dropImp();SFX.clunk();toast('Outil dételé',n+' posé par terre. Approche l\'avant du tracteur d\'un autre outil et appuie sur K.');save();return}
 const fx=T.x+Math.cos(T.a)*V.tf,fz=T.z+Math.sin(T.a)*V.tf;let best=null,bd=4.5;for(const im of imps){const d=hyp(im.x-fx,im.z-fz);if(d<bd){bd=d;best=im}}
-if(!best){toast('Aucun outil devant le tracteur','Approche l\'avant du tracteur d\'un outil posé par terre, ou achètes-en un (touche P)');return}tool=best.t;delImp(best);T.nb=0;toast('Outil attelé',TOOLS[tool]);save()}
-function buyImp(t){if(money<IMPP[t])return;money-=IMPP[t];const c=Math.cos(T.a),s=Math.sin(T.a);addImp(t,T.x+c*7,T.z+s*7,T.a);save();toast('Outil acheté',TOOLS[t]+' posé devant toi. Approche l\'avant du tracteur et appuie sur K.');rShop()}
+if(!best){toast('Aucun outil devant le tracteur','Approche l\'avant du tracteur d\'un outil posé par terre, ou achètes-en un (touche P)');return}tool=best.t;delImp(best);T.nb=0;SFX.clunk();toast('Outil attelé',TOOLS[tool]);save()}
+function buyImp(t){if(money<IMPP[t])return;money-=IMPP[t];SFX.buy();const c=Math.cos(T.a),s=Math.sin(T.a);addImp(t,T.x+c*7,T.z+s*7,T.a);save();toast('Outil acheté',TOOLS[t]+' posé devant toi. Approche l\'avant du tracteur et appuie sur K.');rShop()}
 // ---------- Terrains à acheter (touche L) ----------
 const fPrice=f=>Math.round(f.w*f.d*1.8/100)*100;
 function initSigns(){fields.forEach((f,i)=>{const g=new THREE.Group(),t=ctex(512,160,(c,W,H)=>{c.fillStyle='#fff3d4';c.fillRect(0,0,W,H);c.strokeStyle='#c53b27';c.lineWidth=14;c.strokeRect(7,7,W-14,H-14);c.textAlign='center';
@@ -628,7 +644,7 @@ c.fillStyle='#c53b27';c.font='bold 64px "Arial Black",Impact,sans-serif';c.fillT
 const m=new THREE.Mesh(new THREE.PlaneGeometry(4,1.25),new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide}));m.position.y=2.4;g.add(m);for(const x of[-1.6,1.6])cyl(.07,.07,2.4,'#5a3b1f',x,1.2,0,g);
 const north=f.z>0;g.position.set(f.x+4,0,north?f.z-2:f.z+f.d+2);g.rotation.y=north?Math.PI:0;S.add(g);f.sg=g});updSigns()}
 function updSigns(){fields.forEach(f=>{if(f.sg)f.sg.visible=!f.own})}
-function buyF(i){const f=fields[i],p=fPrice(f);if(f.own)return;if(money<p){toast('Pas assez d\'argent',`Ce champ coûte ${p.toLocaleString('fr-FR')} €`);return}money-=p;f.own=1;updSigns();save();toast('Champ acheté !',`Champ ${i+1} · ${(f.w*f.d).toLocaleString('fr-FR')} m²`)}
+function buyF(i){const f=fields[i],p=fPrice(f);if(f.own)return;if(money<p){toast('Pas assez d\'argent',`Ce champ coûte ${p.toLocaleString('fr-FR')} €`);return}money-=p;f.own=1;SFX.buy();updSigns();save();toast('Champ acheté !',`Champ ${i+1} · ${(f.w*f.d).toLocaleString('fr-FR')} m²`)}
 function buyField(){const i=fields.findIndex(f=>!f.own&&T.x>f.x-15&&T.x<f.x+f.w+15&&T.z>f.z-15&&T.z<f.z+f.d+15);if(i<0){toast('Aucun champ à vendre ici','Approche-toi d\'un panneau « À vendre », ou ouvre le menu B');return}buyF(i)}
 // ---------- Page d'accueil ----------
 const footShot=()=>SHOTS.foot||(SHOTS.foot=(()=>{const m=buildFoot();S.remove(m.g);return shot(null,m.g)})());
@@ -671,7 +687,7 @@ if(split){saveP(P1);loadP(P2);let v2=0;if(run){oc.x=P1.T.x;oc.z=P1.T.z;circles.p
 $('p2').textContent=`Joueur 2 · ${Math.round(Math.abs(v2)*3.6)} km/h · ${V.n} · ${TOOLS[tool]||'sans outil'} ·${Math.round(load).toLocaleString('fr-FR')} kg · ${Math.round(gas)} L`;saveP(P2);loadP(P1)}
 if(run){if(split){oc.x=P2.T.x;oc.z=P2.T.z;circles.push(oc)}vf=physics(dt,started?input(split?1:0):{thr:0,st:0,br:1});if(split)circles.pop();updCows(dt);
 if((growT-=dt)<0){growT=20;let rp=0;for(const f of fields)for(let k=0;k<f.st.length;k++){const s=f.st[k];if(s>=2&&s<=5){f.st[k]=s+1;setCell(f,k);if(s===5)rp++}}if(rp)toast('Le blé est mûr !',rp+' m² prêts à moissonner')}
-if((saveT-=dt)<0){saveT=5;save()}}else if(!split)pad();updRemotes(dt);netTick(dt);bldTick(dt);updPeds(dt);sky();updCam(dt);draw(vf);render2();requestAnimationFrame(frame)}
+if((saveT-=dt)<0){saveT=5;save()}}else if(!split)pad();updRemotes(dt);netTick(dt);bldTick(dt);updPeds(dt);ambTick(dt);sky();updCam(dt);draw(vf);render2();requestAnimationFrame(frame)}
 applyMods();initSigns();try{(JSON.parse(localStorage.getItem('t3d-cut'))||[]).forEach(i=>Number.isInteger(i)&&cutTree(i,0))}catch(e){}try{const pl=JSON.parse(localStorage.getItem('t3d-bld'));if(Array.isArray(pl))pl.slice(0,200).forEach(o=>o&&addB(o,0))}catch(e){}if(curN==='À pied')setFoot();else setVeh(Math.max(0,VEH.findIndex(v=>v.n===curN)));{let si=null,st=-1;try{const s=JSON.parse(localStorage.getItem('t3d'));if(s&&Array.isArray(s.imps)){si=s.imps;st=s.tool}}catch(e){}
 if(si){si.slice(0,40).forEach(o=>o&&[0,1,2,3].includes(o.t)&&[o.x,o.z,o.a].every(isFinite)&&addImp(o.t,o.x,o.z,o.a));if(canHitch()&&[0,1,2,3].includes(st))tool=st}
 else{[1,2,3].forEach((t,i)=>addImp(t,-44+i*8,-13,0));if(canHitch())tool=0}}
